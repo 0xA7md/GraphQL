@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GraphQL Profile — Dashboard</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brandWrap">
+          <div class="brandTitle">GRAPHQL</div>
+          <div class="brandSub">Profile Hub</div>
+        </div>
+
+        <div class="topbarRight">
+          <span id="loginBadge" class="userBadge">● loading</span>
+          <button id="logoutButton" class="btnGhost" type="button">Logout</button>
+        </div>
+      </header>
+
+      <main class="dash">
+        <section class="layoutTop">
+          <article class="panel welcome">
+            <div class="eyebrow">WELCOME BACK</div>
+            <h1 class="title">Your learning cockpit</h1>
+            <p class="subtitle">Track XP, project outcomes, and audit flow with a clearer snapshot of your progress.</p>
+            <div class="chips">
+              <span class="chip">XP</span>
+              <span class="chip">Projects</span>
+              <span class="chip">Audits</span>
+              <span class="chip">Skills</span>
+            </div>
+          </article>
+
+          <article class="panel skillsPanel">
+            <div class="panelHead">
+              <div>
+                <div class="eyebrow">SKILLS</div>
+                <h2>All skills</h2>
+              </div>
+              <div id="skillsTotal" class="panelMeta">0 TOTAL</div>
+            </div>
+            <div id="skillsList" class="skillList"></div>
+          </article>
+
+          <article class="panel donutPanel">
+            <div class="panelHead">
+              <div>
+                <div class="eyebrow">PROJECTS</div>
+                <h2>Pass vs Fail</h2>
+              </div>
+              <div id="projectsTotal" class="panelMeta">0 TOTAL</div>
+            </div>
+            <svg id="donutSvg" class="donutSvg" viewBox="0 0 320 320" role="img" aria-label="Pass fail donut"></svg>
+            <div class="legend">
+              <span><i class="dot dotPass"></i><b id="passCountValue">0</b> passed</span>
+              <span><i class="dot dotFail"></i><b id="failCountValue">0</b> failed</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="layoutMid">
+          <article class="panel statCol">
+            <div class="eyebrow">PROFILE</div>
+            <h2>Overview <span id="userIdValue" class="rightMeta">ID 0</span></h2>
+
+            <div class="miniCard">
+              <div class="miniLabel">TOTAL XP</div>
+              <div id="totalXpValue" class="miniValue">0 KB</div>
+            </div>
+
+            <div class="miniCard">
+              <div class="miniLabel">PROJECTS</div>
+              <div id="xpTxCountValue" class="miniValue">0</div>
+              <div class="miniHint"><span id="passInline">0</span> passed · <span id="failInline">0</span> failed</div>
+            </div>
+
+            <div class="miniCard">
+              <div class="miniLabel">AUDIT RATIO</div>
+              <div id="auditRatioValue" class="miniValue">—</div>
+            </div>
+          </article>
+
+          <article class="panel statCol">
+            <div class="eyebrow">AUDITS</div>
+            <h2>Audit ratio <span id="auditRatioTop" class="rightMeta">RATIO 0</span></h2>
+
+            <div class="miniCard">
+              <div class="miniLabel">DONE</div>
+              <div id="auditDoneValue" class="miniValue">0 KB</div>
+            </div>
+
+            <div class="miniCard">
+              <div class="miniLabel">RECEIVED</div>
+              <div id="auditReceivedValue" class="miniValue">0 KB</div>
+              <div class="progressTrack"><div id="auditProgress" class="progressBar"></div></div>
+              <div class="miniHint">Keep pushing your audits!</div>
+            </div>
+          </article>
+
+          <article class="panel statCol">
+            <div class="eyebrow">SKILLS</div>
+            <h2>Top Three</h2>
+
+            <div class="miniCard">
+              <div id="skill1Label" class="miniLabel">—</div>
+              <div id="skill1Value" class="miniValue">0</div>
+            </div>
+
+            <div class="miniCard">
+              <div id="skill2Label" class="miniLabel">—</div>
+              <div id="skill2Value" class="miniValue">0</div>
+            </div>
+
+            <div class="miniCard">
+              <div id="skill3Label" class="miniLabel">—</div>
+              <div id="skill3Value" class="miniValue">0</div>
+            </div>
+          </article>
+
+          <article class="panel flowPanel">
+            <div class="panelHead">
+              <div>
+                <div class="eyebrow">AUDITS</div>
+                <h2>Flow balance</h2>
+              </div>
+              <div id="flowRatio" class="pill">0</div>
+            </div>
+
+            <div class="flowRow">
+              <div class="flowLabel">DONE</div>
+              <div class="flowTrack"><div id="flowDoneBar" class="flowBar done"></div></div>
+              <div id="flowDoneText" class="flowValue">0 KB</div>
+            </div>
+
+            <div class="flowRow">
+              <div class="flowLabel">RECEIVED</div>
+              <div class="flowTrack"><div id="flowReceivedBar" class="flowBar received"></div></div>
+              <div id="flowReceivedText" class="flowValue">0 KB</div>
+            </div>
+          </article>
+        </section>
+
+        <section class="layoutBottom">
+          <article class="panel">
+            <div class="panelHead">
+              <div>
+                <div class="eyebrow">XP</div>
+                <h2>Learning curve</h2>
+              </div>
+              <div id="curveTotal" class="panelMeta">0 KB TOTAL</div>
+            </div>
+            <svg id="xpOverTimeSvg" class="curveSvg" viewBox="0 0 900 460" role="img" aria-label="XP learning curve"></svg>
+          </article>
+
+          <article class="panel">
+            <div class="panelHead">
+              <div>
+                <div class="eyebrow">SKILLS</div>
+                <h2>Strength map</h2>
+              </div>
+              <div id="radarTotal" class="panelMeta">0 TOTAL</div>
+            </div>
+            <svg id="radarSvg" class="radarSvg" viewBox="0 0 600 460" role="img" aria-label="Skills radar chart"></svg>
+          </article>
+        </section>
+
+        <div id="profileError" class="error" role="alert" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <script src="./js/storage.js"></script>
+    <script src="./js/auth.js"></script>
+    <script src="./js/graphql.js"></script>
+    <script src="./js/queries.js"></script>
+    <script src="./js/charts.js"></script>
+    <script src="./js/profile.js"></script>
+  </body>
+</html>
