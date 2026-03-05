@@ -51,9 +51,34 @@
     window.AppStorage.clearToken();
   }
 
+  function isValidJwt(token) {
+    if (!token || typeof token !== "string") return false;
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    try {
+      // Try to decode header and payload to verify they're valid base64
+      for (let i = 0; i < 2; i++) {
+        const part = parts[i].replace(/-/g, "+").replace(/_/g, "/");
+        const padded = part.padEnd(part.length + ((4 - (part.length % 4)) % 4), "=");
+        const decoded = atob(padded);
+        JSON.parse(decoded);
+      }
+      // Check if token is expired
+      const payload = parseJwt(token);
+      if (payload && payload.exp) {
+        const now = Math.floor(Date.now() / 1000);
+        if (payload.exp < now) return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function requireAuthOrRedirect() {
     const token = window.AppStorage.getToken();
-    if (!token) {
+    if (!token || !isValidJwt(token)) {
+      window.AppStorage.clearToken();
       window.location.replace("./index.html");
       return false;
     }

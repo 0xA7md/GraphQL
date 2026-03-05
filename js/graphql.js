@@ -17,6 +17,7 @@
 
     if (res.status === 401 || res.status === 403) {
       window.Auth.signout();
+      window.location.replace("./index.html");
       throw new Error("Session expired or unauthorized. Please login again.");
     }
 
