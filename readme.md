@@ -45,8 +45,8 @@ You may combine these styles in the same query.
 
 ## Endpoints
 
-- **Signin (JWT)**: `https://reboot01.com/api/auth/signin`
-- **GraphQL API**: `https://reboot01.com/api/graphql-engine/v1/graphql`
+- **Signin (JWT)**: `https://learn.reboot01.com/api/auth/signin`
+- **GraphQL API**: `https://learn.reboot01.com/api/graphql-engine/v1/graphql`
 - **GraphiQL (schema exploration)**: available when logged in on the platform
 
 ## Local development (vanilla HTML/CSS/JS)
@@ -93,11 +93,11 @@ Open:
 
 ```bash
 # username:password
-curl -i -X POST "https://reboot01.com/api/auth/signin" \
+curl -i -X POST "https://learn.reboot01.com/api/auth/signin" \
 	-H "Authorization: Basic $(printf 'username:password' | base64)"
 
 # email:password
-curl -i -X POST "https://reboot01.com/api/auth/signin" \
+curl -i -X POST "https://learn.reboot01.com/api/auth/signin" \
 	-H "Authorization: Basic $(printf 'email@example.com:password' | base64)"
 ```
 
@@ -106,7 +106,7 @@ curl -i -X POST "https://reboot01.com/api/auth/signin" \
 ```bash
 JWT="paste.jwt.here"
 
-curl -s "https://reboot01.com/api/graphql-engine/v1/graphql" \
+curl -s "https://learn.reboot01.com/api/graphql-engine/v1/graphql" \
 	-H "Authorization: Bearer ${JWT}" \
 	-H "Content-Type: application/json" \
 	--data '{"query":"{ user { id login } }"}'

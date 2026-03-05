@@ -1,6 +1,6 @@
 (function () {
   const QUERIES = {
-    // 1) Normal query — simple user fields
+    // User
     me: `{
       user {
         id
@@ -8,10 +8,39 @@
       }
     }`,
 
-    // 2) Arguments query — XP transactions with where filter + order_by
-    xpTransactions: `{
+    // XP total (aggregate)
+    xpTotal: `{
+      transaction_aggregate(
+        where: {
+          type: { _eq: "xp" }
+          path: { _like: "%/bh-module/%" }
+          _or: [
+            { path: { _nlike: "%/piscine%" } }
+            { path: { _eq: "/bahrain/bh-module/piscine-js" } }
+            { path: { _eq: "/bahrain/bh-module/piscine-rust" } }
+          ]
+        }
+      ) {
+        aggregate {
+          sum {
+            amount
+          }
+        }
+      }
+    }`,
+
+    // XP history
+    xpHistory: `{
       transaction(
-        where: { type: { _eq: "xp" } }
+        where: {
+          type: { _eq: "xp" }
+          path: { _like: "%/bh-module/%" }
+          _or: [
+            { path: { _nlike: "%/piscine%" } }
+            { path: { _eq: "/bahrain/bh-module/piscine-js" } }
+            { path: { _eq: "/bahrain/bh-module/piscine-rust" } }
+          ]
+        }
         order_by: { createdAt: asc }
       ) {
         amount
@@ -21,83 +50,67 @@
       }
     }`,
 
-    // 3) Nested query — result + nested user
-    nestedResults: `{
-      result(order_by: { createdAt: desc }, limit: 200) {
-        grade
-        createdAt
-        path
-        user {
-          id
-          login
-        }
-      }
-    }`,
-
-    // 4) Arguments + variables query — object by id
-    objectById: `query ObjectById($id: Int!) {
-      object(where: { id: { _eq: $id } }) {
-        id
-        name
-        type
-      }
-    }`,
-
-    // 5) Progress — fallback for pass/fail stats
-    progress: `{
-      progress {
-        id
-        grade
-        createdAt
-        path
-        object {
-          name
-          type
-        }
-      }
-    }`,
-
-    // 5b) Projects only — used for accurate pass/fail counting
-    projectsProgress: `{
-      progress(
-        where: { object: { type: { _eq: "project" } } }
-        order_by: { createdAt: desc }
-        limit: 500
-      ) {
-        id
-        grade
-        createdAt
-        path
-        object {
-          name
-          type
-        }
-      }
-    }`,
-
-    // 6) Audit transactions for audit ratio
-    audits: `{
-      transaction(
+    // Project pass/fail aggregates
+    projectStats: `{
+      total_projects: result_aggregate(
         where: {
-          _or: [
-            { type: { _eq: "up" } },
-            { type: { _eq: "down" } }
-          ]
+          object: { type: { _eq: "project" } }
         }
       ) {
-        type
-        amount
+        aggregate {
+          count(columns: objectId, distinct: true)
+        }
+      }
+      passed_projects: result_aggregate(
+        where: {
+          grade: { _gt: 1 }
+          object: { type: { _eq: "project" } }
+        }
+      ) {
+        aggregate {
+          count(columns: objectId, distinct: true)
+        }
+      }
+      failed_projects: result_aggregate(
+        where: {
+          grade: { _gt: -1, _lt: 1 }
+          object: { type: { _eq: "project" } }
+        }
+      ) {
+        aggregate {
+          count(columns: objectId, distinct: true)
+        }
       }
     }`,
 
-    // 7) Skills from transaction skill types
+    // Audit ratio aggregates
+    audits: `{
+      Done: transaction_aggregate(
+        where: { type: { _eq: "up" } }
+      ) {
+        aggregate {
+          sum {
+            amount
+          }
+        }
+      }
+      Receive: transaction_aggregate(
+        where: { type: { _eq: "down" } }
+      ) {
+        aggregate {
+          sum {
+            amount
+          }
+        }
+      }
+    }`,
+
+    // Skills
     skills: `{
       transaction(
         where: { type: { _like: "skill_%" } }
-        order_by: { amount: desc }
       ) {
         type
-        amount
       }
     }`,
   };

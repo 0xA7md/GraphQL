@@ -5,10 +5,12 @@
   const profileError = document.getElementById("profileError");
 
   const loginBadge = document.getElementById("loginBadge");
-  const userIdValue = document.getElementById("userIdValue");
+  const usernameValue = document.getElementById("usernameValue");
+  const userAvatar = document.getElementById("userAvatar");
 
   const totalXpValue = document.getElementById("totalXpValue");
   const xpTxCountValue = document.getElementById("xpTxCountValue");
+  const xpBarFill = document.getElementById("xpBarFill");
   const passCountValue = document.getElementById("passCountValue");
   const failCountValue = document.getElementById("failCountValue");
   const passInline = document.getElementById("passInline");
@@ -31,6 +33,7 @@
 
   const projectsTotal = document.getElementById("projectsTotal");
   const donutSvg = document.getElementById("donutSvg");
+  const legendPassCount = document.getElementById("legendPassCount");
   const flowRatio = document.getElementById("flowRatio");
   const flowDoneBar = document.getElementById("flowDoneBar");
   const flowReceivedBar = document.getElementById("flowReceivedBar");
@@ -80,60 +83,6 @@
     return points;
   }
 
-  function computePassFail(results) {
-    // Convention from the spec examples: grade 0/1.
-    // Treat >= 1 as PASS, otherwise FAIL.
-    let pass = 0;
-    let fail = 0;
-    for (const r of results) {
-      const g = Number(r.grade);
-      if (Number.isFinite(g) && g >= 1) pass++;
-      else fail++;
-    }
-    return { pass, fail };
-  }
-
-  function isLikelyProjectRow(row) {
-    const type = String(row?.object?.type || "").toLowerCase();
-    if (type) return type === "project";
-
-    // Strict fallback: only count if path clearly sits under a projects segment.
-    // Avoid broad heuristics (like "project" substring) because it can match questions.
-    const path = String(row?.path || "").toLowerCase();
-    return path.includes("/projects/");
-  }
-
-  function uniqueProjectsFromProgress(rows) {
-    const byKey = new Map();
-
-    for (const r of rows || []) {
-      if (!isLikelyProjectRow(r)) continue;
-
-      const key = String(r.path || r.object?.name || r.id || "").trim();
-      if (!key) continue;
-
-      const grade = Number(r.grade);
-      const ts = Date.parse(r.createdAt || "") || 0;
-      const prev = byKey.get(key);
-      if (!prev) {
-        byKey.set(key, { bestGrade: Number.isFinite(grade) ? grade : -Infinity, latestTs: ts });
-        continue;
-      }
-      if (Number.isFinite(grade)) prev.bestGrade = Math.max(prev.bestGrade, grade);
-      prev.latestTs = Math.max(prev.latestTs, ts);
-    }
-
-    let pass = 0;
-    // Important: On this platform, many non-project items (like questions)
-    // show up with grade 0. We do NOT want to count those as "failed projects".
-    // So: only count a project once it has a passing grade (>= 1).
-    for (const v of byKey.values()) {
-      if (Number.isFinite(v.bestGrade) && v.bestGrade >= 1) pass++;
-    }
-
-    return { pass, fail: 0, total: pass };
-  }
-
   function normalizeSkill(type) {
     return String(type || "")
       .replace(/^skill_/, "")
@@ -146,8 +95,7 @@
     for (const t of skillTransactions) {
       const key = normalizeSkill(t.type);
       if (!key) continue;
-      const value = Number(t.amount) || 0;
-      map.set(key, Math.max(map.get(key) || 0, value));
+      map.set(key, (map.get(key) || 0) + 1);
     }
     return Array.from(map.entries())
       .map(([label, value]) => ({ label, value }))
@@ -175,77 +123,77 @@
       throw new Error("Could not load user from GraphQL (user returned empty). ");
     }
 
-    loginBadge.textContent = `● ${me.login ?? "user"}`;
-    userIdValue.textContent = `ID ${me.id ?? 0}`;
-
-    // 2) Arguments query: XP transactions (where + order_by)
-    const xpData = await window.GQL.graphqlRequest({
-      query: window.QUERIES.xpTransactions,
-    });
-
-    const tx = xpData.transaction || [];
-    const totalXp = tx.reduce((sum, t) => sum + (t.amount || 0), 0);
-    totalXpValue.textContent = window.Charts.formatBytes(totalXp);
-    // Keep this populated later from project counting (not tx length).
-    xpTxCountValue.textContent = "0";
-    curveTotal.textContent = `${window.Charts.formatBytes(totalXp)} TOTAL`;
-
-    // 3) Nested query: result + nested user
-    let nestedResults = [];
-    try {
-      const nestedData = await window.GQL.graphqlRequest({
-        query: window.QUERIES.nestedResults,
-      });
-      nestedResults = nestedData.result || [];
-    } catch (e) {
-      console.warn("Nested result query failed (non-blocking):", e);
+    loginBadge.textContent = me.login ?? "User";
+    if (usernameValue) usernameValue.textContent = me.login ?? "—";
+    if (userAvatar && me.login) {
+      userAvatar.textContent = me.login.charAt(0).toUpperCase();
     }
 
-    // 4) Pass/fail projects ONLY (do not count questions)
+    // 2) Arguments query: XP transactions (where + order_by)
+    const xpHistoryData = await window.GQL.graphqlRequest({
+      query: window.QUERIES.xpHistory,
+    });
+    const xpTotalData = await window.GQL.graphqlRequest({
+      query: window.QUERIES.xpTotal,
+    });
+
+    const tx = xpHistoryData.transaction || [];
+    const totalXp = Number(xpTotalData?.transaction_aggregate?.aggregate?.sum?.amount) || 0;
+    
+    // Format XP for display (just the number)
+    const xpMB = (totalXp / 1000000).toFixed(3);
+    totalXpValue.textContent = xpMB;
+    
+    // Animate XP bar (assume 2MB is "full" for visual purposes)
+    if (xpBarFill) {
+      const fill = Math.min(100, (totalXp / 2000000) * 100);
+      setTimeout(() => { xpBarFill.style.width = `${fill}%`; }, 100);
+    }
+    
+    // Keep this populated later from project counting (not tx length).
+    xpTxCountValue.textContent = "0";
+    curveTotal.textContent = `${window.Charts.formatBytes(totalXp)} total`;
+
+    // 3) Pass/fail project stats
     let pass = 0;
     let fail = 0;
     let totalProjects = 0;
     try {
-      // Prefer server-side project filtering
-      const projectProgressData = await window.GQL.graphqlRequest({
-        query: window.QUERIES.projectsProgress,
+      const statsData = await window.GQL.graphqlRequest({
+        query: window.QUERIES.projectStats,
       });
-      ({ pass, fail, total: totalProjects } = uniqueProjectsFromProgress(projectProgressData.progress || []));
+      totalProjects = Number(statsData?.total_projects?.aggregate?.count) || 0;
+      pass = Number(statsData?.passed_projects?.aggregate?.count) || 0;
+      fail = Number(statsData?.failed_projects?.aggregate?.count) || 0;
+
+      totalProjects = Math.max(0, totalProjects);
+      pass = Math.max(0, pass);
+      fail = Math.max(0, fail);
     } catch (e) {
-      // Fallback to client-side filtering if relation filters aren't supported
-      console.warn("ProjectsProgress query failed, falling back to progress filter:", e);
-      try {
-        const progressData = await window.GQL.graphqlRequest({
-          query: window.QUERIES.progress,
-        });
-        ({ pass, fail, total: totalProjects } = uniqueProjectsFromProgress(progressData.progress || []));
-      } catch (e2) {
-        console.warn("Progress query failed (non-blocking):", e2);
-        // No safe fallback here: counting from result can include questions.
-        pass = 0;
-        fail = 0;
-        totalProjects = 0;
-      }
+      console.warn("ProjectStats query failed (non-blocking):", e);
     }
     passCountValue.textContent = String(pass);
     failCountValue.textContent = String(fail);
-    passInline.textContent = String(pass);
-    failInline.textContent = String(fail);
-    projectsTotal.textContent = `${totalProjects} TOTAL`;
+    if (legendPassCount) legendPassCount.textContent = String(pass);
+    if (passInline) passInline.textContent = String(pass);
+    if (failInline) failInline.textContent = String(fail);
+    projectsTotal.textContent = `${totalProjects} total`;
     xpTxCountValue.textContent = String(totalProjects);
+    
     window.Charts.renderDonut(donutSvg, pass, fail, totalProjects);
 
-    // 5) Audit ratio calculation
+    // 4) Audit ratio calculation
     let up = 0;
     let down = 0;
     try {
       const auditData = await window.GQL.graphqlRequest({
         query: window.QUERIES.audits,
       });
-      const audits = auditData.transaction || [];
-      up = audits.filter((a) => a.type === "up").reduce((sum, a) => sum + (a.amount || 0), 0);
-      down = audits.filter((a) => a.type === "down").reduce((sum, a) => sum + (a.amount || 0), 0);
-      const ratio = down > 0 ? (up / down).toFixed(2) : up > 0 ? "∞" : "—";
+      const upRaw = Number(auditData?.Done?.aggregate?.sum?.amount) || 0;
+      const downRaw = Number(auditData?.Receive?.aggregate?.sum?.amount) || 0;
+      up = Math.abs(upRaw);
+      down = Math.abs(downRaw);
+      const ratio = down > 0 ? (up / down).toFixed(1) : up > 0 ? "∞" : "—";
       auditRatioValue.textContent = ratio;
       auditRatioTop.textContent = `RATIO ${ratio}`;
       flowRatio.textContent = ratio;
@@ -267,7 +215,7 @@
       auditRatioTop.textContent = "RATIO —";
     }
 
-    // 6) Skills
+    // 5) Skills
     let skills = [];
     try {
       const skillData = await window.GQL.graphqlRequest({
@@ -279,8 +227,8 @@
       console.warn("Skills query failed (non-blocking):", e);
     }
 
-    skillsTotal.textContent = `${skills.length} TOTAL`;
-    radarTotal.textContent = `${skills.length} TOTAL`;
+    skillsTotal.textContent = `${skills.length} total`;
+    radarTotal.textContent = `${skills.length} skills`;
     window.Charts.renderSkillsBars(skillsList, skills);
     setTopThree(skills);
     window.Charts.renderRadar(radarSvg, skills.length ? skills : [
@@ -291,18 +239,6 @@
       { label: "docker", value: 1 },
       { label: "sql", value: 1 },
     ]);
-
-    // 7) Arguments + variables query (object by id)
-    const firstObjectId = tx.find((t) => Number.isFinite(t.objectId))?.objectId;
-    const objectIdForDemo = Number.isFinite(firstObjectId) ? firstObjectId : 1;
-    try {
-      await window.GQL.graphqlRequest({
-        query: window.QUERIES.objectById,
-        variables: { id: objectIdForDemo },
-      });
-    } catch (e) {
-      console.warn("ObjectById query failed (non-blocking):", e);
-    }
 
     // Charts
     const series = computeXpSeries(tx);

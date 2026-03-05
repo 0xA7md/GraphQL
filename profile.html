@@ -1,181 +1,156 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>GraphQL Profile — Dashboard</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <div class="brandWrap">
-          <div class="brandTitle">GRAPHQL</div>
-          <div class="brandSub">Profile Hub</div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GraphQL Profile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <div class="logo-icon">G</div>
+          <span class="logo-text">GraphQL</span>
+        </div>
+      </div>
+      <div class="header-center">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Welcome back, <span id="loginBadge">User</span></p>
+      </div>
+      <div class="header-right">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <button id="logoutButton" class="logout-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bento Grid -->
+    <div class="bento">
+      <!-- XP Card - Large -->
+      <div class="card card-xp">
+          <div class="card-header">
+            <span class="card-label">Total XP</span>
+            <span class="card-badge">Lifetime</span>
+          </div>
+          <div class="xp-display">
+            <span id="totalXpValue" class="xp-value">0</span>
+            <span class="xp-unit">MB</span>
+          </div>
+          <div class="xp-bar">
+            <div class="xp-bar-fill" id="xpBarFill"></div>
+          </div>
+          <div class="xp-meta">
+            <span><strong id="xpTxCountValue">0</strong> projects completed</span>
+          </div>
         </div>
 
-        <div class="topbarRight">
-          <span id="loginBadge" class="userBadge">● loading</span>
-          <button id="logoutButton" class="btnGhost" type="button">Logout</button>
+        <!-- Audit Ratio Card -->
+        <div class="card card-ratio">
+          <div class="card-header">
+            <span class="card-label">Audit Ratio</span>
+          </div>
+          <div class="ratio-display">
+            <span id="auditRatioValue" class="ratio-value">0.0</span>
+          </div>
+          <div class="ratio-bars">
+            <div class="ratio-row">
+              <span class="ratio-label">Done</span>
+              <div class="ratio-track"><div id="flowDoneBar" class="ratio-fill done"></div></div>
+              <span id="auditDoneValue" class="ratio-amount">0 KB</span>
+            </div>
+            <div class="ratio-row">
+              <span class="ratio-label">Received</span>
+              <div class="ratio-track"><div id="flowReceivedBar" class="ratio-fill received"></div></div>
+              <span id="auditReceivedValue" class="ratio-amount">0 KB</span>
+            </div>
+          </div>
         </div>
-      </header>
 
-      <main class="dash">
-        <section class="layoutTop">
-          <article class="panel welcome">
-            <div class="eyebrow">WELCOME BACK</div>
-            <h1 class="title">Your learning cockpit</h1>
-            <p class="subtitle">Track XP, project outcomes, and audit flow with a clearer snapshot of your progress.</p>
-            <div class="chips">
-              <span class="chip">XP</span>
-              <span class="chip">Projects</span>
-              <span class="chip">Audits</span>
-              <span class="chip">Skills</span>
+        <!-- Projects Donut -->
+        <div class="card card-projects">
+          <div class="card-header">
+            <span class="card-label">Projects</span>
+            <span id="projectsTotal" class="card-badge">0 total</span>
+          </div>
+          <div class="donut-wrap">
+            <svg id="donutSvg" class="donut-svg" viewBox="0 0 200 200"></svg>
+            <div class="donut-center">
+              <span id="passCountValue" class="donut-num">0</span>
+              <span class="donut-label">passed</span>
             </div>
-          </article>
-
-          <article class="panel skillsPanel">
-            <div class="panelHead">
-              <div>
-                <div class="eyebrow">SKILLS</div>
-                <h2>All skills</h2>
-              </div>
-              <div id="skillsTotal" class="panelMeta">0 TOTAL</div>
+          </div>
+          <div class="project-legend">
+            <div class="legend-item pass">
+              <span class="legend-dot"></span>
+              <span id="legendPassCount">0</span> Passed
             </div>
-            <div id="skillsList" class="skillList"></div>
-          </article>
-
-          <article class="panel donutPanel">
-            <div class="panelHead">
-              <div>
-                <div class="eyebrow">PROJECTS</div>
-                <h2>Pass vs Fail</h2>
-              </div>
-              <div id="projectsTotal" class="panelMeta">0 TOTAL</div>
+            <div class="legend-item fail">
+              <span class="legend-dot"></span>
+              <span id="failCountValue">0</span> Failed
             </div>
-            <svg id="donutSvg" class="donutSvg" viewBox="0 0 320 320" role="img" aria-label="Pass fail donut"></svg>
-            <div class="legend">
-              <span><i class="dot dotPass"></i><b id="passCountValue">0</b> passed</span>
-              <span><i class="dot dotFail"></i><b id="failCountValue">0</b> failed</span>
-            </div>
-          </article>
-        </section>
+          </div>
+        </div>
 
-        <section class="layoutMid">
-          <article class="panel statCol">
-            <div class="eyebrow">PROFILE</div>
-            <h2>Overview <span id="userIdValue" class="rightMeta">ID 0</span></h2>
+        <!-- Skills Card -->
+        <div class="card card-skills">
+          <div class="card-header">
+            <span class="card-label">Top Skills</span>
+            <span id="skillsTotal" class="card-badge">0 total</span>
+          </div>
+          <div id="skillsList" class="skills-list"></div>
+        </div>
 
-            <div class="miniCard">
-              <div class="miniLabel">TOTAL XP</div>
-              <div id="totalXpValue" class="miniValue">0 KB</div>
-            </div>
+        <!-- XP Chart - Wide -->
+        <div class="card card-chart">
+          <div class="card-header">
+            <span class="card-label">XP Progress</span>
+            <span id="curveTotal" class="card-badge">0 KB total</span>
+          </div>
+          <svg id="xpOverTimeSvg" class="chart-svg" viewBox="0 0 800 300"></svg>
+        </div>
 
-            <div class="miniCard">
-              <div class="miniLabel">PROJECTS</div>
-              <div id="xpTxCountValue" class="miniValue">0</div>
-              <div class="miniHint"><span id="passInline">0</span> passed · <span id="failInline">0</span> failed</div>
-            </div>
+        <!-- Radar Chart -->
+        <div class="card card-radar">
+          <div class="card-header">
+            <span class="card-label">Skill Radar</span>
+            <span id="radarTotal" class="card-badge">0 skills</span>
+          </div>
+          <svg id="radarSvg" class="radar-svg" viewBox="0 0 400 350"></svg>
+        </div>
+      </div>
 
-            <div class="miniCard">
-              <div class="miniLabel">AUDIT RATIO</div>
-              <div id="auditRatioValue" class="miniValue">—</div>
-            </div>
-          </article>
+      <!-- Hidden elements for compatibility -->
+      <span id="passInline" style="display:none">0</span>
+      <span id="failInline" style="display:none">0</span>
+      <span id="auditRatioTop" style="display:none">0</span>
+      <span id="flowRatio" style="display:none">0</span>
+      <span id="flowDoneText" style="display:none">0</span>
+      <span id="flowReceivedText" style="display:none">0</span>
+      <span id="auditProgress" style="display:none"></span>
+      <span id="skill1Label" style="display:none"></span>
+      <span id="skill1Value" style="display:none"></span>
+      <span id="skill2Label" style="display:none"></span>
+      <span id="skill2Value" style="display:none"></span>
+      <span id="skill3Label" style="display:none"></span>
+      <span id="skill3Value" style="display:none"></span>
 
-          <article class="panel statCol">
-            <div class="eyebrow">AUDITS</div>
-            <h2>Audit ratio <span id="auditRatioTop" class="rightMeta">RATIO 0</span></h2>
-
-            <div class="miniCard">
-              <div class="miniLabel">DONE</div>
-              <div id="auditDoneValue" class="miniValue">0 KB</div>
-            </div>
-
-            <div class="miniCard">
-              <div class="miniLabel">RECEIVED</div>
-              <div id="auditReceivedValue" class="miniValue">0 KB</div>
-              <div class="progressTrack"><div id="auditProgress" class="progressBar"></div></div>
-              <div class="miniHint">Keep pushing your audits!</div>
-            </div>
-          </article>
-
-          <article class="panel statCol">
-            <div class="eyebrow">SKILLS</div>
-            <h2>Top Three</h2>
-
-            <div class="miniCard">
-              <div id="skill1Label" class="miniLabel">—</div>
-              <div id="skill1Value" class="miniValue">0</div>
-            </div>
-
-            <div class="miniCard">
-              <div id="skill2Label" class="miniLabel">—</div>
-              <div id="skill2Value" class="miniValue">0</div>
-            </div>
-
-            <div class="miniCard">
-              <div id="skill3Label" class="miniLabel">—</div>
-              <div id="skill3Value" class="miniValue">0</div>
-            </div>
-          </article>
-
-          <article class="panel flowPanel">
-            <div class="panelHead">
-              <div>
-                <div class="eyebrow">AUDITS</div>
-                <h2>Flow balance</h2>
-              </div>
-              <div id="flowRatio" class="pill">0</div>
-            </div>
-
-            <div class="flowRow">
-              <div class="flowLabel">DONE</div>
-              <div class="flowTrack"><div id="flowDoneBar" class="flowBar done"></div></div>
-              <div id="flowDoneText" class="flowValue">0 KB</div>
-            </div>
-
-            <div class="flowRow">
-              <div class="flowLabel">RECEIVED</div>
-              <div class="flowTrack"><div id="flowReceivedBar" class="flowBar received"></div></div>
-              <div id="flowReceivedText" class="flowValue">0 KB</div>
-            </div>
-          </article>
-        </section>
-
-        <section class="layoutBottom">
-          <article class="panel">
-            <div class="panelHead">
-              <div>
-                <div class="eyebrow">XP</div>
-                <h2>Learning curve</h2>
-              </div>
-              <div id="curveTotal" class="panelMeta">0 KB TOTAL</div>
-            </div>
-            <svg id="xpOverTimeSvg" class="curveSvg" viewBox="0 0 900 460" role="img" aria-label="XP learning curve"></svg>
-          </article>
-
-          <article class="panel">
-            <div class="panelHead">
-              <div>
-                <div class="eyebrow">SKILLS</div>
-                <h2>Strength map</h2>
-              </div>
-              <div id="radarTotal" class="panelMeta">0 TOTAL</div>
-            </div>
-            <svg id="radarSvg" class="radarSvg" viewBox="0 0 600 460" role="img" aria-label="Skills radar chart"></svg>
-          </article>
-        </section>
-
-        <div id="profileError" class="error" role="alert" aria-live="polite"></div>
-      </main>
+      <div id="profileError" class="error-toast" role="alert"></div>
     </div>
+  </div>
 
-    <script src="./js/storage.js"></script>
-    <script src="./js/auth.js"></script>
-    <script src="./js/graphql.js"></script>
-    <script src="./js/queries.js"></script>
-    <script src="./js/charts.js"></script>
-    <script src="./js/profile.js"></script>
-  </body>
+  <script src="./js/storage.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/graphql.js"></script>
+  <script src="./js/queries.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/profile.js"></script>
+</body>
 </html>

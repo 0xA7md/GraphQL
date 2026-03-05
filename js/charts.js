@@ -18,23 +18,14 @@
     return Math.max(min, Math.min(max, v));
   }
 
-  function formatCompact(n) {
-    if (!Number.isFinite(n)) return "—";
-    const abs = Math.abs(n);
-    if (abs >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
-    if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-    if (abs >= 1_000) return `${(n / 1_000).toFixed(2)}K`;
-    return String(Math.round(n));
-  }
-
   function formatBytes(bytes) {
     const n = Number(bytes);
     if (!Number.isFinite(n)) return "—";
     const abs = Math.abs(n);
-    if (abs < 1024) return `${Math.round(n)} B`;
-    if (abs < 1024 ** 2) return `${(n / 1024).toFixed(0)} KB`;
-    if (abs < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(2)} MB`;
-    return `${(n / 1024 ** 3).toFixed(2)} GB`;
+    if (abs < 1000) return `${Math.round(n)} B`;
+    if (abs < 1000 ** 2) return `${(n / 1000).toFixed(0)} KB`;
+    if (abs < 1000 ** 3) return `${(n / 1000 ** 2).toFixed(2)} MB`;
+    return `${(n / 1000 ** 3).toFixed(2)} GB`;
   }
 
   function ensureDefs(svg) {
@@ -57,25 +48,24 @@
     const passFrac = clamp(p / denom, 0, 1);
     const failFrac = clamp(f / denom, 0, 1);
 
-    const cx = 160;
-    const cy = 160;
-    const r = 112;
-    const stroke = 24;
+    // New viewBox is 200x200
+    const cx = 100;
+    const cy = 100;
+    const r = 70;
+    const stroke = 16;
     const C = 2 * Math.PI * r;
 
     const defs = ensureDefs(svg);
     const glowId = `donut-glow-${Math.random().toString(16).slice(2)}`;
     const filter = el("filter", { id: glowId, x: "-50%", y: "-50%", width: "200%", height: "200%" });
-    filter.appendChild(el("feGaussianBlur", { in: "SourceGraphic", stdDeviation: "3.2", result: "blur" }));
-    filter.appendChild(el("feColorMatrix", {
-      in: "blur",
-      type: "matrix",
-      values: "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.85 0",
-      result: "glow",
-    }));
-    filter.appendChild(el("feMerge"));
+    filter.appendChild(el("feGaussianBlur", { in: "SourceGraphic", stdDeviation: "3", result: "blur" }));
+    const merge = el("feMerge");
+    merge.appendChild(el("feMergeNode", { in: "blur" }));
+    merge.appendChild(el("feMergeNode", { in: "SourceGraphic" }));
+    filter.appendChild(merge);
     defs.appendChild(filter);
 
+    // Background track
     svg.appendChild(el("circle", {
       cx,
       cy,
@@ -85,69 +75,38 @@
       "stroke-width": stroke,
     }));
 
-    const startOffset = C * 0.25; // start at 12 o'clock
-
+    // Pass arc (cyan)
     const passCircle = el("circle", {
       cx,
       cy,
       r,
       fill: "none",
-      stroke: "#39e6d7",
+      stroke: "#06b6d4",
       "stroke-width": stroke,
       "stroke-linecap": "round",
       "stroke-dasharray": `${C * passFrac} ${C}`,
-      "stroke-dashoffset": String(startOffset),
+      "stroke-dashoffset": "0",
       filter: `url(#${glowId})`,
       transform: `rotate(-90 ${cx} ${cy})`,
     });
     svg.appendChild(passCircle);
 
+    // Fail arc (red)
     if (failFrac > 0) {
       const failCircle = el("circle", {
         cx,
         cy,
         r,
         fill: "none",
-        stroke: "#ff4d5a",
+        stroke: "#ef4444",
         "stroke-width": stroke,
         "stroke-linecap": "round",
         "stroke-dasharray": `${C * failFrac} ${C}`,
-        "stroke-dashoffset": String(startOffset - C * passFrac),
+        "stroke-dashoffset": String(-C * passFrac),
         transform: `rotate(-90 ${cx} ${cy})`,
       });
       svg.appendChild(failCircle);
     }
-
-    svg.appendChild(el("circle", {
-      cx,
-      cy,
-      r: 78,
-      fill: "rgba(8,14,28,0.78)",
-      stroke: "rgba(255,255,255,0.08)",
-    }));
-
-    const num = el("text", {
-      x: cx,
-      y: cy - 2,
-      fill: "rgba(255,255,255,0.92)",
-      "font-size": 54,
-      "font-weight": 800,
-      "text-anchor": "middle",
-      style: "letter-spacing:-1px",
-    });
-    num.textContent = String(denom);
-    svg.appendChild(num);
-
-    const label = el("text", {
-      x: cx,
-      y: cy + 38,
-      fill: "rgba(255,255,255,0.55)",
-      "font-size": 22,
-      "font-weight": 600,
-      "text-anchor": "middle",
-    });
-    label.textContent = "projects";
-    svg.appendChild(label);
   }
 
   function renderSkillsBars(container, skills) {
@@ -191,15 +150,16 @@
     clear(svg);
     const pts = Array.isArray(points) ? points.filter((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y)) : [];
     if (!pts.length) {
-      const t = el("text", { x: 28, y: 44, fill: "rgba(255,255,255,0.65)", "font-size": 16 });
-      t.textContent = "No XP yet";
+      const t = el("text", { x: 28, y: 44, fill: "rgba(255,255,255,0.5)", "font-size": 14 });
+      t.textContent = "No XP data";
       svg.appendChild(t);
       return;
     }
 
-    const width = 900;
-    const height = 460;
-    const pad = { l: 46, r: 36, t: 24, b: 42 };
+    // New viewBox is 800x300
+    const width = 800;
+    const height = 300;
+    const pad = { l: 40, r: 30, t: 20, b: 36 };
     const xMin = pts[0].x;
     const xMax = pts[pts.length - 1].x;
     const yMax = Math.max(1, ...pts.map((p) => p.y));
@@ -219,9 +179,9 @@
       y: pad.t,
       width: width - pad.l - pad.r,
       height: height - pad.t - pad.b,
-      rx: 16,
-      fill: "rgba(255,255,255,0.03)",
-      stroke: "rgba(255,255,255,0.08)",
+      rx: 12,
+      fill: "rgba(255,255,255,0.02)",
+      stroke: "rgba(255,255,255,0.06)",
     }));
 
     // grid
@@ -259,42 +219,62 @@
     filter.appendChild(el("feMerge"));
     defs.appendChild(filter);
 
+    // Gradient fill under curve
+    const gradId = `curve-fill-${Math.random().toString(16).slice(2)}`;
+    const grad = el("linearGradient", { id: gradId, x1: "0", y1: "0", x2: "0", y2: "1" });
+    grad.appendChild(el("stop", { offset: "0%", "stop-color": "rgba(59,130,246,0.3)" }));
+    grad.appendChild(el("stop", { offset: "100%", "stop-color": "rgba(59,130,246,0)" }));
+    defs.appendChild(grad);
+
+    // Fill area
+    const lastPt = pts[pts.length - 1];
+    const fillD = d + ` L ${xScale(lastPt.x)} ${height - pad.b} L ${xScale(pts[0].x)} ${height - pad.b} Z`;
+    svg.appendChild(el("path", {
+      d: fillD,
+      fill: `url(#${gradId})`,
+    }));
+
+    // Glow line
     svg.appendChild(el("path", {
       d,
       fill: "none",
-      stroke: "rgba(57,230,215,0.25)",
-      "stroke-width": 8,
+      stroke: "rgba(59,130,246,0.3)",
+      "stroke-width": 6,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
       filter: `url(#${glowId})`,
     }));
+
+    // Main line
     svg.appendChild(el("path", {
       d,
       fill: "none",
-      stroke: "#39e6d7",
-      "stroke-width": 3.2,
+      stroke: "#3b82f6",
+      "stroke-width": 2.5,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
     }));
 
+    // End dot
     const last = pts[pts.length - 1];
     const lx = xScale(last.x);
     const ly = yScale(last.y);
     svg.appendChild(el("circle", {
       cx: lx,
       cy: ly,
-      r: 4.5,
-      fill: "#39e6d7",
-      stroke: "rgba(255,255,255,0.65)",
-      "stroke-width": 1,
+      r: 5,
+      fill: "#3b82f6",
+      stroke: "#0a0a0f",
+      "stroke-width": 2,
     }));
 
+    // Label at end
     const lastLabel = el("text", {
-      x: lx - 8,
-      y: ly - 12,
-      fill: "rgba(255,255,255,0.85)",
-      "font-size": 12,
-      "font-weight": 700,
+      x: lx - 10,
+      y: ly - 10,
+      fill: "#fff",
+      "font-size": 11,
+      "font-weight": 600,
       "text-anchor": "end",
     });
     lastLabel.textContent = formatBytes(last.y);
@@ -303,25 +283,25 @@
     function shortDate(ts) {
       const d = new Date(ts);
       if (Number.isNaN(d.getTime())) return "";
-      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      return d.toLocaleDateString(undefined, { month: "short", year: "2-digit" });
     }
 
     const leftDate = el("text", {
       x: pad.l,
-      y: height - 14,
-      fill: "rgba(255,255,255,0.35)",
-      "font-size": 12,
-      "font-weight": 600,
+      y: height - 10,
+      fill: "rgba(255,255,255,0.4)",
+      "font-size": 11,
+      "font-weight": 500,
     });
     leftDate.textContent = shortDate(xMin);
     svg.appendChild(leftDate);
 
     const rightDate = el("text", {
       x: width - pad.r,
-      y: height - 14,
-      fill: "rgba(255,255,255,0.35)",
-      "font-size": 12,
-      "font-weight": 600,
+      y: height - 10,
+      fill: "rgba(255,255,255,0.4)",
+      "font-size": 11,
+      "font-weight": 500,
       "text-anchor": "end",
     });
     rightDate.textContent = shortDate(xMax);
@@ -334,33 +314,34 @@
 
     const items = (Array.isArray(skills) ? skills : [])
       .filter((s) => s && String(s.label || "").trim())
-      .slice(0, 12);
+      .slice(0, 8);
     if (!items.length) return;
 
-    const width = 600;
-    const height = 460;
+    // New viewBox is 400x350
+    const width = 400;
+    const height = 350;
     const cx = width / 2;
-    const cy = height / 2 + 10;
-    const radius = 150;
+    const cy = height / 2;
+    const radius = 110;
 
     const maxV = Math.max(1, ...items.map((s) => Number(s.value) || 0));
 
     const defs = ensureDefs(svg);
     const gradId = `radar-grad-${Math.random().toString(16).slice(2)}`;
     const grad = el("linearGradient", { id: gradId, x1: "0", y1: "0", x2: "0", y2: "1" });
-    grad.appendChild(el("stop", { offset: "0%", "stop-color": "rgba(167,139,250,0.55)" }));
-    grad.appendChild(el("stop", { offset: "100%", "stop-color": "rgba(167,139,250,0.12)" }));
+    grad.appendChild(el("stop", { offset: "0%", "stop-color": "rgba(139,92,246,0.4)" }));
+    grad.appendChild(el("stop", { offset: "100%", "stop-color": "rgba(139,92,246,0.05)" }));
     defs.appendChild(grad);
 
     // rings
-    for (let r = 1; r <= 5; r++) {
-      const rr = (radius * r) / 5;
+    for (let r = 1; r <= 4; r++) {
+      const rr = (radius * r) / 4;
       svg.appendChild(el("circle", {
         cx,
         cy,
         r: rr,
         fill: "none",
-        stroke: "rgba(255,255,255,0.08)",
+        stroke: "rgba(255,255,255,0.06)",
       }));
     }
 
@@ -378,15 +359,16 @@
         stroke: "rgba(255,255,255,0.08)",
       }));
 
-      const tx = cx + Math.cos(a) * (radius + 32);
-      const ty = cy + Math.sin(a) * (radius + 32);
+      const tx = cx + Math.cos(a) * (radius + 24);
+      const ty = cy + Math.sin(a) * (radius + 24);
       const label = el("text", {
         x: tx,
         y: ty,
-        fill: "rgba(255,255,255,0.50)",
-        "font-size": 12,
-        "font-weight": 700,
+        fill: "rgba(255,255,255,0.5)",
+        "font-size": 10,
+        "font-weight": 600,
         "text-anchor": tx < cx - 8 ? "end" : tx > cx + 8 ? "start" : "middle",
+        "dominant-baseline": "middle",
       });
       label.textContent = String(items[i].label).toUpperCase();
       svg.appendChild(label);
@@ -407,8 +389,8 @@
     svg.appendChild(el("path", {
       d,
       fill: `url(#${gradId})`,
-      stroke: "rgba(197,170,255,0.9)",
-      "stroke-width": 2.2,
+      stroke: "#8b5cf6",
+      "stroke-width": 2,
       "stroke-linejoin": "round",
     }));
 
@@ -423,35 +405,18 @@
         cx: x,
         cy: y,
         r: 4,
-        fill: "rgba(197,170,255,1)",
-        stroke: "rgba(10,15,30,0.85)",
+        fill: "#8b5cf6",
+        stroke: "#0a0a0f",
         "stroke-width": 2,
       }));
     }
   }
 
-  // Keep old functions if anything still uses them
-  function renderLineChart(svg, points, { width = 900, height = 260 } = {}) {
-    // legacy: fallback to learning curve style
-    renderLearningCurve(svg, points);
-  }
-  function renderBarChart(svg, items) {
-    // legacy: not used by the new dashboard
-    if (!svg) return;
-    clear(svg);
-    const t = el("text", { x: 28, y: 44, fill: "rgba(255,255,255,0.55)", "font-size": 16 });
-    t.textContent = "(bar chart not used)";
-    svg.appendChild(t);
-  }
-
   window.Charts = {
-    formatCompact,
     formatBytes,
     renderDonut,
     renderSkillsBars,
     renderLearningCurve,
     renderRadar,
-    renderLineChart,
-    renderBarChart,
   };
 })();
